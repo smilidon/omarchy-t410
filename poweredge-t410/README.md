@@ -33,3 +33,17 @@ Tested on a PowerEdge T410 with BIOS 1.14.0 and Omarchy kernel 7.3.6-11. Dell pu
 The dashboard reports physical disk SMART status. RAID virtual-disk state, rebuild progress and cache battery health require separate controller telemetry.
 
 To remove the setup, disable the timer with `sudo systemctl disable --now t410-home-health.timer`, stop the service and remove its installed files. Remove the added Home Assistant entries and files, then validate and restart Home Assistant.
+
+## Plex availability (optional)
+
+Copy `plex-health.py` into /config. Create /config/plex-local-url.txt locally containing only the Plex identity URL, e.g. `http://192.0.2.10:32400/identity` (replace the documentation IP with your server LAN address). Do not commit this file or tokens. Use a LAN address reachable from the HA container; localhost only works with appropriate host networking. No Plex token is needed for the normal identity endpoint. HTTPS uses normal certificate verification.
+
+Merge the additional command_line sensor into the existing list and copy the updated dashboard. If skipping Plex, omit its sensor and dashboard card. Validate configuration and restart HA. If you already have an equivalent local health entity, reuse it in the card and automation instead.
+
+The probe checks every 60 seconds, uses a five-second socket timeout and a ten-second HA command timeout. Online means a successful HTTP 200 with a Plex identity XML response; offline means the endpoint failed or returned unexpected content. Missing/invalid local configuration is unavailable; HA startup or command failure may also be unknown/unavailable (check logs). A command timeout may retain the previous state depending on HA version. This checks reachability from HA, not playback, authentication or public access.
+
+For remote access, use an independent probe outside your LAN (for example an external uptime monitor checking your existing public Plex HTTPS identity URL with TLS validation). Do not open new ports solely for monitoring. Add its entity to the dashboard separately, with a remote label and stale/unavailable handling. A LAN probe of a public URL can be affected by NAT loopback and is not proof of external access. No remote endpoint is configured by default.
+
+Optional phone alert: copy the entry from plex-alert.example.yaml into your existing automations list, replace the notify action with your Companion App action, and enable only after testing. It alerts once per continuous five-minute offline state; unknown/unavailable does not count as offline. HA restarts/reloads reset the duration. A full HA/host outage requires external monitoring to alert.
+
+Validation: run `python /config/plex-health.py` inside HA, confirm online, temporarily use an unused LAN port to confirm offline, remove the URL file to confirm unavailable, then restore it. Verify the hardware card remains unchanged and test the optional alert with a sustained failed probe. Test actual remote access from cellular data separately. To roll back, remove the Plex sensor, card, optional automation and two local probe files; leave hardware collection unchanged.
