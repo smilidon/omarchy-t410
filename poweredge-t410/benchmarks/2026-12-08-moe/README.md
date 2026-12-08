@@ -12,6 +12,21 @@ All three models ran on my 39 GiB T410. With both sockets and all 24 hardware th
 
 Each cell gives **prompt / generation** in tokens/s. PP512 processes a 512-token prompt. TG128 generates 128 tokens from an empty context. Each figure is the mean of three llama-bench runs after warmup. Six workers used CPUs 0,2,4,6,8,10. Twelve used 0–11 and 24 used 0–23. Linux handled memory placement. Plex and Home Assistant were running. [CSV](speed.csv) · [Raw samples](speed/)
 
+## How long before it answers?
+
+| Model | Correct (strict / last number) | Visible reply | Hit cap | First text | First visible | End | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Liquid 8B | 5 / 7 | 7/16 | 9 | 4.1s | 37.7s | 55.4s | 5.06 GiB |
+| Liquid 24B | 3 / 3 | 3/16 | 13 | 6.3s | 64.7s | 77.3s | 13.91 GiB |
+| MiniCPM5 15B | 6 / 12 | 12/16 | 4 | 6.9s | 26.7s | 42.2s | 8.87 GiB |
+| MiniCPM5 15B, thinking off | 11 / 14 | 16/16 | 1 | 6.8s | 6.8s | 25.8s | 8.83 GiB |
+| Qwen2.5 0.5B | 0 / 2 | 16/16 | 2 | 0.7s | 0.7s | 14.1s | 0.52 GiB |
+| Liquid 1.2B | 12 / 12 | 16/16 | 1 | 1.5s | 1.5s | 15.0s | 0.81 GiB |
+
+I picked 16 GSM8K test questions with seed 410 and gave each model the same questions in fresh chats. One question moves the score by 6.25 points. The strict check looks for the requested `#### number` ending. The second check takes the last number in the visible reply. Each question had a 512-token budget, including reasoning. [GSM8K](https://github.com/openai/grade-school-math) · [Exact prompts and grader](chat.py) · [Scores and timing CSV](gsm8k.csv) · [Per-question results](chat/)
+
+Times are medians from a warm llama-server with one slot, 24 workers and a 4,096-token context. “First text” includes streamed reasoning. “First visible” starts when the model writes something outside the reasoning stream, and only counts requests that produced visible text. “End” includes every request. Peak RSS is the highest resident memory recorded for each server process.
+
 ## Models
 
 | Official Q4_K_M weights | Download | Published active parameters per token |
@@ -40,4 +55,5 @@ sha256sum -c "$report/SHA256SUMS"
 tar -xf llama-b12847-bin-ubuntu-x64.tar.gz
 bin="$PWD/llama-b12847"
 bash "$report/speed.sh" "$bin" my-speed
+bash "$report/chat-runs.sh" "$bin" my-chats
 ```
