@@ -2,13 +2,15 @@
 
 All three models ran on my 39 GiB T410. With both sockets and all 24 hardware threads, the Liquid 8B generated 10.49 tokens/s. The Liquid 24B and MiniCPM5 15B both managed about 7.
 
-| Model | PP512 tokens/s | TG128 tokens/s |
-| --- | ---: | ---: |
-| LFM2.5-24B-A2B | 15.38 | 7.22 |
-| LFM2.5-8B-A1B | 23.93 | 10.49 |
-| MiniCPM5-15B-A2.5B | 14.27 | 7.05 |
+## One socket or two?
 
-PP512 processes a 512-token prompt. TG128 generates 128 tokens from an empty context. Each number is the mean of three llama-bench runs after warmup. One model ran at a time. [Individual runs](speed/)
+| Model | 6 cores, one socket | 12 cores, both sockets | 24 threads, both sockets |
+| --- | ---: | ---: | ---: |
+| Liquid 8B | 10.83 / 7.72 | 21.56 / 11.44 | 23.93 / 10.49 |
+| Liquid 24B | 6.86 / 5.30 | 13.69 / 8.24 | 15.38 / 7.22 |
+| MiniCPM5 15B | 6.56 / 4.89 | 12.94 / 6.93 | 14.27 / 7.05 |
+
+Each cell gives **prompt / generation** in tokens/s. PP512 processes a 512-token prompt. TG128 generates 128 tokens from an empty context. Each figure is the mean of three llama-bench runs after warmup. Six workers used CPUs 0,2,4,6,8,10. Twelve used 0–11 and 24 used 0–23. Linux handled memory placement. Plex and Home Assistant were running. [CSV](speed.csv) · [Raw samples](speed/)
 
 ## Models
 
