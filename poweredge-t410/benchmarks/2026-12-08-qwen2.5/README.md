@@ -1,34 +1,10 @@
-# Short-chat CPU inference on a Dell PowerEdge T410
+# llama.cpp vs. Krafla on a Dell PowerEdge T410
 
-On December 8, 2026, llama.cpp generated **37.8 tokens/s** and Krafla generated **21.4 tokens/s** on six cores of a Xeon X5650 using Qwen2.5-0.5B-Instruct. Krafla processed the short input prompt faster. On one timed chat turn Krafla displayed the first text 0.67 seconds earlier, while llama.cpp finished the reply 1.29 seconds earlier.
+I wanted to see what two old Xeon X5650s could do with Qwen2.5-0.5B-Instruct. Six llama.cpp workers on one socket gave me the fastest reply. Using all 24 threads got the first word on screen sooner, but the reply took **5.20 seconds** to finish. Six workers finished it in **3.69 seconds**.
 
-## Throughput
+## Chat
 
-Each cell gives the arithmetic mean ± sample standard deviation of three runs, in tokens/s. Prefill processes a 64-token prompt. Decode generates 64 tokens after 64 tokens of prior context. Six workers use one socket. Twelve workers use one hardware thread per physical core across both sockets. Twenty-four workers use both hardware threads on every core (Hyper-Threading).
-
-| Engine | Physical cores | Workers | Prefill (tokens/s) | Decode (tokens/s) |
-| --- | ---: | ---: | ---: | ---: |
-| llama.cpp | 6 | 6 | 94.03 ± 0.55 | 37.78 ± 0.04 |
-| Krafla | 6 | 6 | 180.13 ± 0.64 | 21.41 ± 0.07 |
-| llama.cpp | 12 | 12 | 168.88 ± 6.09 | 33.36 ± 0.83 |
-| Krafla | 12 | 12 | 148.17 ± 25.46 | 19.10 ± 4.01 |
-| llama.cpp | 12 | 24 | 160.26 ± 14.77 | 33.35 ± 2.41 |
-| Krafla | 12 | 24 | 197.97 ± 3.45 | 14.30 ± 0.99 |
-
-With 24 workers, llama.cpp decoded at essentially the same mean rate as with 12 workers. Krafla reached its fastest prefill rate with 24 workers and its fastest decode rate with six. Krafla’s twelve-worker decode trials ranged from 16.76 to 23.73 tokens/s. The six-core measurements were more consistent for both engines. The CSV also includes llama.cpp’s initial zero-depth decode trials, retained as a separate workload. Its native JSON records the external affinity mask as the default because the operating system applied it through `taskset`. [Per-trial CSV](throughput.csv) · [Native JSON and logs](raw/)
-
-## One chat turn
-
-| Engine | First visible text | Last visible text | Process exit |
-| --- | ---: | ---: | ---: |
-| llama.cpp | 1.228 s | 3.573 s | 3.62 s |
-| Krafla | 0.558 s | 4.858 s | 4.89 s |
-
-Times start immediately before launching a fresh process. Both runs used six cores, a 2,048-token context, greedy sampling and a 96-token reply cap. The same system and user messages went to both engines. The harness timed the first and last text chunks on stdout with a monotonic clock. The OS file cache had already been exercised. These are single observations and include model loading. A persistent chat server would have a different startup cost. Reply quality was outside the scope of the measurement. [Captured wall times](chat.csv) · [Chat harness and exact prompt](chat.py)
-
-## Chat latency and CPU use across sockets
-
-The same 96-token chat workload was repeated three times for each worker count. The table gives arithmetic means across the three fresh processes. Busy logical CPUs are the sum of user and system CPU seconds divided by wall seconds from process launch to exit. This includes startup, scheduling and worker spin time. [All 18 chat trials](chat-scaling.csv)
+Same prompt, 96-token reply cap, three fresh launches per setting. Times include model loading with a warm OS file cache. Busy CPUs = user and system CPU seconds divided by elapsed seconds. [18 runs](chat-scaling.csv) · [Exact prompt and harness](chat.py)
 
 | Engine | Workers | First text (s) | Last text (s) | Mean busy logical CPUs (of 24) |
 | --- | ---: | ---: | ---: | ---: |
@@ -39,7 +15,24 @@ The same 96-token chat workload was repeated three times for each worker count. 
 | llama.cpp | 24 | 1.05 | 5.20 | 20.17 |
 | Krafla | 24 | 0.65 | 7.13 | 9.51 |
 
-## System and model
+The first six-core spot check is recorded separately. [Original timings](chat.csv)
+
+## Throughput
+
+Each engine read 64 tokens, then generated 64 more. Figures are tokens/s, mean ± sample standard deviation across three runs. The CSV also includes llama.cpp runs with an empty starting context. [Per-run CSV](throughput.csv) · [Raw logs](raw/)
+
+| Engine | Physical cores | Workers | Prefill (tokens/s) | Decode (tokens/s) |
+| --- | ---: | ---: | ---: | ---: |
+| llama.cpp | 6 | 6 | 94.03 ± 0.55 | 37.78 ± 0.04 |
+| Krafla | 6 | 6 | 180.13 ± 0.64 | 21.41 ± 0.07 |
+| llama.cpp | 12 | 12 | 168.88 ± 6.09 | 33.36 ± 0.83 |
+| Krafla | 12 | 12 | 148.17 ± 25.46 | 19.10 ± 4.01 |
+| llama.cpp | 12 | 24 | 160.26 ± 14.77 | 33.35 ± 2.41 |
+| Krafla | 12 | 24 | 197.97 ± 3.45 | 14.30 ± 0.99 |
+
+## Test setup
+
+December 8, 2026. Plex and Home Assistant were running. CPU clocks and NUMA memory placement could vary between runs.
 
 | Item | Tested configuration |
 | --- | --- |
@@ -51,13 +44,13 @@ The same 96-token chat workload was repeated three times for each worker count. 
 | Krafla | Official Linux x86-64 v0.10.1 release, `bin/sse41` executables, default packed weights |
 | Cache precision | FP16 keys and values on each engine |
 
-The starting checkpoint was Qwen2.5-0.5B-Instruct. Krafla used its publisher’s pure Q4_0 conversion. Qwen’s distributed Q4_0 GGUF retains a Q8_0 output matrix. We requantized that matrix to Q4_0 with llama.cpp for the comparison. The two files have different layouts and quantization histories. Matching their matrix precision supports a throughput comparison. It does not establish equal logits or answer quality. [Krafla model files](https://huggingface.co/jonpark0/Qwen2.5-0.5B-Instruct-krafla/tree/main) · [Qwen GGUF files](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/main) · [Exact file hashes](SHA256SUMS)
+Krafla used its published Q4_0 weights. Qwen’s GGUF ships with a Q8_0 output matrix, so I converted that to Q4_0 for the timing test. The files use different layouts. I measured speed only. [Krafla weights and tokenizer](https://huggingface.co/jonpark0/Qwen2.5-0.5B-Instruct-krafla/tree/main) · [Qwen GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/main) · [File hashes](SHA256SUMS)
 
-These runs used a live homelab. CPU frequency, background load and NUMA memory placement were uncontrolled. The data cover one model and short contexts. The Krafla project has also published an SSE comparison on a newer Intel microarchitecture with different builds and sequence lengths. [Project benchmark and methodology](https://github.com/JonPark0/krafla/wiki/Comparison-with-llama-cpp)
+Krafla also tested SSE builds on a newer Xeon. [Upstream comparison](https://github.com/JonPark0/krafla/wiki/Comparison-with-llama-cpp)
 
 ## Reproduce
 
-Use an empty working directory. Download the Q4_0 GGUF, Q4_0 MLB and tokenizer from the two model links above. Obtain the Linux x86-64 release of Krafla and the two matching Omarchy repository packages. Use filenames from the checksum manifest. Set `report` to the absolute directory containing this README. [Krafla v0.10.1](https://github.com/JonPark0/krafla/releases/tag/v0.10.1) · [llama-cpp package](https://stable-mirror.omarchy.org/extra/os/x86_64/llama-cpp-1.0.0-1-x86_64.pkg.tar.zst) · [ggml package](https://stable-mirror.omarchy.org/extra/os/x86_64/ggml-1.0.0-1-x86_64.pkg.tar.zst)
+Start in an empty directory. Download the two models and tokenizer linked above, plus these three packages. Use the filenames in `SHA256SUMS`. [Krafla v0.10.1](https://github.com/JonPark0/krafla/releases/tag/v0.10.1) · [llama-cpp](https://stable-mirror.omarchy.org/extra/os/x86_64/llama-cpp-1.0.0-1-x86_64.pkg.tar.zst) · [ggml](https://stable-mirror.omarchy.org/extra/os/x86_64/ggml-1.0.0-1-x86_64.pkg.tar.zst)
 
 ```bash
 set -eu
@@ -74,7 +67,19 @@ usr/bin/llama-quantize --pure --allow-requantize \
 sha256sum -c "$report/SHA256SUMS"
 ```
 
-Confirm core and socket numbering with `lscpu -e=CPU,CORE,SOCKET,NODE` before reusing the T410 masks. Run the engines sequentially. A single Krafla invocation reports both phases. The second llama.cpp pass below measures decode at the matching context depth.
+### Use all 24 logical CPUs
+
+Run from the same shell after setup. On another machine, check the CPU numbers with `lscpu -e=CPU,CORE,SOCKET,NODE`.
+
+```bash
+taskset -c 0-23 usr/bin/llama-completion -m pure-q4_0.gguf \
+  --conversation --interactive-first -t 24 -tb 24 -ngl 0 -c 2048
+```
+
+<details>
+<summary>Run the throughput and chat benchmarks</summary>
+
+Run each engine in turn. The second llama.cpp pass measures generation with 64 tokens already in context.
 
 ```bash
 for workers in 6 12 24; do
@@ -104,18 +109,7 @@ done
 python3 "$report/chat.py"
 ```
 
-The harness prints CSV to stdout and saves each chat engine’s stderr in the working directory. The original chat timing columns were transcribed from the harness output captured in the session. The files in `raw/` contain the original engine output.
-
-### Use all 24 logical CPUs
-
-From the working directory and environment above, start an interactive Qwen conversation across both sockets. The two thread flags set the worker counts for generating replies and processing prompts, respectively.
-
-```bash
-taskset -c 0-23 usr/bin/llama-completion -m pure-q4_0.gguf \
-  --conversation --interactive-first -t 24 -tb 24 -ngl 0 -c 2048
-```
-
-For the CPU-use comparison, launch a fresh chat process for each engine and layout. The sequence rotates which layout runs first in each trial. Each command writes the two engines' measurements and a header to its own CSV.
+Rotate the worker counts across three chat trials. Each CSV contains one row per engine.
 
 ```bash
 for trial in 1 2 3; do
@@ -130,3 +124,5 @@ for trial in 1 2 3; do
   done
 done
 ```
+
+</details>
