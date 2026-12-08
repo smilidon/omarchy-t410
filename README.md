@@ -2,6 +2,8 @@
 
 A PowerEdge T410 homelab running Omarchy, Plex, and Home Assistant. The [server health setup](poweredge-t410/) shows how to monitor physical disk SMART status, drive and chassis temperatures, and ECC errors from Home Assistant. It includes the tested hardware, setup steps, and dashboard configuration.
 
+The [local inference benchmark](poweredge-t410/benchmarks/2026-12-08-qwen2.5/) compares llama.cpp and Krafla on the dual Xeon X5650s, with raw timing data and reproduction steps.
+
 If you try this on another PowerEdge, share your model, RAID controller, Linux distribution, and what worked or failed.
 
 ## Upstream Omarchy
