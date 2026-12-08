@@ -18,6 +18,15 @@ command_line:
         - disk_4
         - disk_5
 
+  - sensor:
+      name: T410 Plex Local
+      unique_id: t410_plex_local
+      command: "python /config/plex-health.py"
+      scan_interval: 60
+      command_timeout: 10
+      value_template: "{{ value_json.status }}"
+      availability: "{{ value_json.status in ['online', 'offline'] }}"
+
 lovelace:
   dashboards:
     server-health:
