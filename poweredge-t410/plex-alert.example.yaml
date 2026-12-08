@@ -1,0 +1,13 @@
+- id: t410_plex_local_outage
+  alias: T410 Plex local outage
+  triggers:
+    - trigger: state
+      entity_id: sensor.t410_plex_local
+      to: "offline"
+      for: "00:05:00"
+  actions:
+    - action: notify.mobile_app_replace_me
+      data:
+        title: Plex local outage
+        message: Plex has failed its local HTTP health check for five minutes.
+  mode: single
