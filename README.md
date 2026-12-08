@@ -1,4 +1,10 @@
-# Omarchy
+# Omarchy on the Dell PowerEdge T410
+
+A PowerEdge T410 homelab running Omarchy, Plex, and Home Assistant. The [server health setup](poweredge-t410/) shows how to monitor physical disk SMART status, drive and chassis temperatures, and ECC errors from Home Assistant. It includes the tested hardware, setup steps, and dashboard configuration.
+
+If you try this on another PowerEdge, share your model, RAID controller, Linux distribution, and what worked or failed.
+
+## Upstream Omarchy
 
 Omarchy is a beautiful, fun & agentic Linux distribution by DHH.
 
