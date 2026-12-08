@@ -56,3 +56,8 @@ views:
             entity: sensor.poweredge_t410_health
             attribute: disk_5
             name: PERC disk 5
+      - type: entities
+        title: Plex service
+        entities:
+          - entity: sensor.t410_plex_local
+            name: Local HTTP availability
