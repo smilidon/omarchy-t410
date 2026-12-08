@@ -4,6 +4,7 @@ My T410 runs Omarchy, Plex and Home Assistant.
 
 - Disk SMART data, chassis temperature and ECC counts in Home Assistant. [Server health setup](poweredge-t410/)
 - Local chat on two Xeon X5650s. Six llama.cpp workers finished a short reply faster than all 24 threads. [Benchmark and raw results](poweredge-t410/benchmarks/2026-12-08-qwen2.5/)
+- Qwen2.5-0.5B and LFM2.5-1.2B on WinoGrande and HellaSwag. [Scores and raw runs](poweredge-t410/benchmarks/2026-12-08-winogrande-hellaswag/)
 
 If you try this on another PowerEdge, share your model, RAID controller, Linux distribution, and what worked or failed.
 
