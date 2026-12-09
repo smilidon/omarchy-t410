@@ -25,7 +25,19 @@ Each cell gives **prompt / generation** in tokens/s. PP512 processes a 512-token
 
 I picked 16 GSM8K test questions with seed 410 and gave each model the same questions in fresh chats. One question moves the score by 6.25 points. The strict check looks for the requested `#### number` ending. The second check takes the last number in the visible reply. Each question had a 512-token budget, including reasoning. [GSM8K](https://github.com/openai/grade-school-math) · [Exact prompts and grader](chat.py) · [Scores and timing CSV](gsm8k.csv) · [Per-question results](chat/)
 
+I also checked the final answers where the numeric extraction was in doubt. MiniCPM5 with thinking off gives 227 minutes on item 968, followed by the equivalent 3 hours 47 minutes. Qwen gives $75 on item 36, followed by “over 30 days.” Counting these brings their short-budget totals to 15/16 and 3/16. [Grading notes](grading.csv)
+
 Times are medians from a warm llama-server with one slot, 24 workers and a 4,096-token context. “First text” includes streamed reasoning. “First visible” starts when the model writes something outside the reasoning stream, and only counts requests that produced visible text. “End” includes every request. Peak RSS is the highest resident memory recorded for each server process.
+
+## HellaSwag
+
+| Model | HellaSwag correct out of 100 |
+| --- | ---: |
+| Liquid 8B | 55 |
+| Liquid 24B | 64 |
+| MiniCPM5 15B | 72 |
+
+These are 100 of 10,042 validation items. The llama.cpp scorer draws the same sample for each model with seed 1, then picks one of four endings by mean log probability per scored token. A single item is one percentage point. The logs use `<runner>/` for the local installation path. [HellaSwag](https://rowanzellers.com/hellaswag/) · [Per-item CSV](hellaswag.csv) · [Scorer output](hellaswag/) · [400-item dense comparison](../2026-12-08-winogrande-hellaswag/)
 
 ## Models
 
@@ -56,4 +68,5 @@ tar -xf llama-b12847-bin-ubuntu-x64.tar.gz
 bin="$PWD/llama-b12847"
 bash "$report/speed.sh" "$bin" my-speed
 bash "$report/chat-runs.sh" "$bin" my-chats
+bash "$report/hellaswag.sh" "$bin" my-hellaswag
 ```
