@@ -88,6 +88,12 @@ taskset -c 0-23 "$bin/llama-cli" -m MiniCPM5-15B-A2.5B-Q4_K_M.gguf \
   -ngl 0 -t 24 -tb 24 -c 4096 --offline --chat-template-kwargs '{"enable_thinking":false}'
 ```
 
+## Stock cooling under load
+
+On December 9 I sampled the CPU sensors once a second for 30 seconds while MiniCPM5 generated a reply with the CLI settings above. The hottest reading was **67 °C** and no exposed CPU thermal-throttle counter increased. This covers one generation window. I would keep the stock fan and shroud for this workload. [Sensor readings](thermal.csv) · [Sampler](thermal.py)
+
+To repeat the check, ask the CLI for a long reply, then run `python3 thermal.py my-thermal.csv` in a second terminal while it generates. I asked for twelve questions to ask before buying a used server and capped output at 256 tokens.
+
 ## Reproduce
 
 Check socket and core numbers with `lscpu -e=CPU,CORE,SOCKET` before reusing the affinity masks in `speed.sh`. From one working directory, download the official model files and the runner, then verify them against the manifest. For the dense chat baselines, use the two files from the [dense benchmark setup](../2026-12-08-winogrande-hellaswag/#reproduce).
