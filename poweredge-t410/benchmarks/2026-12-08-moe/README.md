@@ -2,6 +2,8 @@
 
 For chat on my 39 GiB T410, I’d start with MiniCPM5 15B and turn thinking off. It led the three MoEs on HellaSwag (72/100) and gave the correct answer to 15 of 16 GSM8K questions after checking the units. Raising the output limit from 512 to 2,048 did not change that score. It used 8.83 GiB of resident memory. Liquid 8B generated tokens faster. Liquid 1.2B was the quickest to finish both turns of the email task.
 
+On December 9 I tested Qwen4 against MiniCPM5 with the same HellaSwag scorer. Qwen4 scored 80/100 and MiniCPM5 scored 74/100. [Follow-up and per-question results](../2026-12-09-qwen4/)
+
 ## Accuracy with room to finish
 
 I reran every GSM8K question that hit 512 tokens, starting from the original prompt and allowing 2,048 tokens. For questions that stopped on their own, I kept the original answer even if it was wrong. The table counts all 16 questions for every model. The reviewed column credits an explicit correct answer when a trailing number fooled the automatic check. The median end time uses the attempt counted for each question. [Grading notes](grading.csv) · [Rerun outputs](gsm8k-long/) · [Scores, rerun counts and latency](gsm8k-long.csv)
