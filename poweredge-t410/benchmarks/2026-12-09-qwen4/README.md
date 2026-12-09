@@ -45,6 +45,8 @@ On MT-Bench question 82, Qwen drafted the feedback-request email in 101.5 second
 
 I asked “What is 17 times 19?” twice. Qwen answered 323 both times. The three model files had zero bytes in the Linux file cache before launch. The first visible digit took **208.2 seconds from launch**. The server took 65.6 seconds to become ready, then 142.6 seconds to produce the first digit. Repeating the question on the running server took **5.45 seconds to first text** and **6.27 seconds to finish**. The server log reported processing all 39 prompt tokens on the repeat. It had read many of the same weights for the first request. A different prompt can touch other experts. [Raw timings](startup.json)
 
+I also ran the same weights from the Plex volume. [Cold and warm timings on both RAID volumes](../2026-12-09-raid/)
+
 ## Setup
 
 Dell PowerEdge T410, 2 × Xeon X5650, 12 physical cores, 24 logical CPUs, 39 GiB visible to Linux. CPU only, SSE4.2 backend, text only. The three Q4_K_M shards total 32.90 GB (30.64 GiB). I left the n-gram table on the runner’s default lazy loading and used the existing PERC-backed model drive. No vision projector or speculative decoder. [Model files at the tested revision](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/tree/a13293c9b6e09d4a3d767b3f5cad8e0b8491eb11) · [llama.cpp b12977](https://github.com/ggml-org/llama.cpp/releases/tag/b12977)

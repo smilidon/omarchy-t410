@@ -22,7 +22,14 @@ def resident_bytes(shards):
     return sum(int(row) for row in rows.splitlines())
 
 
-def measure(server, model, log):
+def process_read_bytes(pid):
+    for line in Path(f"/proc/{pid}/io").read_text().splitlines():
+        if line.startswith("read_bytes:"):
+            return int(line.split()[1])
+    raise RuntimeError("process I/O accounting unavailable")
+
+
+def measure(server, model, log, extra_requests=()):
     shards = sorted(model.parent.glob(model.name.replace("00001-of-", "*-of-")))
     if len(shards) != 3:
         raise ValueError("expected the three Q4_K_M shards")
@@ -58,8 +65,10 @@ def measure(server, model, log):
         result["ready_s"] = time.monotonic() - start
         messages = [{"role": "user", "content": "What is 17 times 19? Answer with the number only."}]
         result["requests"] = []
-        for _ in range(2):
-            row = ask(port, messages, True, limit=32)
+        for prompt, limit in [(messages, 32), (messages, 32), *extra_requests]:
+            before = process_read_bytes(proc.pid)
+            row = ask(port, prompt, True, limit=limit)
+            row["process_read_bytes"] = process_read_bytes(proc.pid) - before
             row.update(memory(proc.pid))
             result["requests"].append(row)
         result["final_cached_bytes"] = resident_bytes(shards)
