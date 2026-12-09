@@ -92,7 +92,7 @@ taskset -c 0-23 "$bin/llama-cli" -m MiniCPM5-15B-A2.5B-Q4_K_M.gguf \
 
 On December 9 I sampled the CPU sensors once a second for 30 seconds while MiniCPM5 generated a reply with the CLI settings above. The hottest reading was **67 °C** and no exposed CPU thermal-throttle counter increased. This covers one generation window. I would keep the stock fan and shroud for this workload. [Sensor readings](thermal.csv) · [Sampler](thermal.py)
 
-To repeat the check, ask the CLI for a long reply, then run `python3 thermal.py my-thermal.csv` in a second terminal while it generates. I asked for twelve questions to ask before buying a used server and capped output at 256 tokens.
+To repeat the check, ask the CLI for a long reply, then run `python3 thermal.py my-thermal.csv` in a second terminal while it generates. I asked for twelve questions to ask before buying a used server, set a 256-token cap and ended the run at its 180-second wall limit while it was still writing. The chat latency tables above use separate completed server measurements.
 
 ## Reproduce
 
