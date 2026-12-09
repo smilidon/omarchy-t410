@@ -1,5 +1,15 @@
 # Qwen4-35B-A3B on two Xeon X5650s
 
+I’d keep Qwen4 for questions where I’m willing to wait for a better answer. It scored 80/100 on HellaSwag and 16/16 on GSM8K. MiniCPM5 scored 74/100 and 15/16 on the same questions, and finished the typical math reply in 26 seconds to Qwen’s 104. For back-and-forth chat I’d still load MiniCPM5.
+
+## HellaSwag
+
+Qwen4 got 11 questions right that MiniCPM5 missed. MiniCPM5 got five right that Qwen4 missed. Both got 69 right and 15 wrong. The sample favors Qwen4, with enough uncertainty that I’d want more items before calling it a general accuracy lead (two-sided exact McNemar p = 0.210). [Per-question comparison](hellaswag.csv) · [Qwen4 output](hellaswag.log) · [Matched MiniCPM5 output](hellaswag-minicpm5.log)
+
+Both runs used 100 of the 10,042 validation items with the scorer’s seed of 1. The stock b12977 HellaSwag client aborted on the first batch because Qwen4’s n-gram embeddings require one sequence ID per token. I built the client with a separate copy of the prompt for each ending and linked it to the release libraries. The same upstream code selects the questions and ranks the four endings by mean token log probability. [Client patch](hellaswag.patch) · [Build command](build-scorer.sh)
+
+I checked the client by running MiniCPM5 on b12977 both ways. On the same eight items, the stock client got five right and the separate-prefix client got six. Only item seven changed. I checked that item again by clearing model memory between endings and scoring each ending on its own. The correct ending edged out the runner-up by 0.00041 mean log probability per token. I then reran MiniCPM5 on all 100 with the exact Qwen4 runner and client. Its matched score was 74/100. The earlier b12847 stock score was 72/100. [Eight-item check](hellaswag-control.csv) · [Isolated ending scores](hellaswag-item7.csv) · [Original MiniCPM5 run](../2026-12-08-moe/#hellaswag)
+
 ## GSM8K math
 
 Qwen solved all 16 questions. MiniCPM5 solved 15. The one MiniCPM5 missed asks how many sheets make a 32-page newspaper. Qwen counted four pages per sheet and answered eight.
@@ -44,7 +54,8 @@ Dell PowerEdge T410, 2 × Xeon X5650, 12 physical cores, 24 logical CPUs, 39 GiB
 Put the three model shards, the official Ubuntu x64 b12977 archive, and its extracted `llama-b12977` directory together. Download the [b12977 source archive](https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/b12977) into that directory as `llama.cpp-b12977.tar.gz`. Building the HellaSwag client needs g++ and patch. Use the same three [benchmark input files](../2026-12-08-moe/#reproduce) as the MiniCPM5 run. Run this from the report directory.
 
 ```bash
-bash run.sh /path/to/models-and-runner /path/to/benchmark-inputs /path/to/new-results
+bash run.sh /path/to/models-and-runner /path/to/benchmark-inputs /path/to/new-results \
+  /path/to/MiniCPM5-15B-A2.5B-Q4_K_M.gguf
 ```
 
-The script verifies weights, runner archive and dataset hashes. The startup probe evicts only the three model files from the Linux file cache, records their actual residency, and uses a loopback server. Chat tests use a 4,096-token context, temperature zero, seed 410 and thinking off.
+The fourth argument adds the matched MiniCPM5 HellaSwag run and the eight-question scorer check. The script verifies the weight, source, runner and dataset hashes. The startup probe evicts only the three model files from the Linux file cache, records their actual residency, and uses a loopback server. Chat tests use a 4,096-token context, temperature zero, seed 410 and thinking off.

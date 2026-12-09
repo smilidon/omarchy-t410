@@ -1,5 +1,5 @@
 #!/bin/bash
-# Arguments: model and runner directory, benchmark data directory, new output directory.
+# Arguments: model and runner directory, benchmark data directory, new output directory, optional MiniCPM5 file.
 set -euo pipefail
 work=$(realpath "$1")
 data=$(realpath "$2")
@@ -29,7 +29,20 @@ chat=(python3 "$previous/chat.py" --model "$model" --server "$bin/llama-server" 
 "${chat[@]}" --mt-bench --data "$data/mt_bench-question.jsonl" --output "$out/mt-bench.jsonl"
 
 bash "$report/build-scorer.sh" "$work"
-nice -n 10 taskset -c 0-23 "$work/hellaswag-b12977" -m "$model" -f "$data/hellaswag_val_full.txt" \
-  --hellaswag --hellaswag-tasks 100 -t 24 -tb 24 -ngl 0 -c 512 -b 512 -ub 256 -np 8 --no-warmup \
-  > "$out/hellaswag.log" 2>&1
-awk '$1 == 100 && $2 ~ /%$/ { found=1; print } END { exit !found }' "$out/hellaswag.log"
+hellaswag() {
+  local client=$1 weights=$2 tasks=$3 logfile=$4
+  nice -n 10 taskset -c 0-23 "$client" -m "$weights" -f "$data/hellaswag_val_full.txt" \
+    --hellaswag --hellaswag-tasks "$tasks" -t 24 -tb 24 -ngl 0 -c 512 -b 512 -ub 256 -np 8 --no-warmup \
+    > "$logfile" 2>&1
+  awk -v tasks="$tasks" '$1 == tasks && $2 ~ /%$/ { found=1; print } END { exit !found }' "$logfile"
+}
+hellaswag "$work/hellaswag-b12977" "$model" 100 "$out/hellaswag.log"
+
+if [[ -n ${4:-} ]]; then
+  baseline=$(realpath "$4")
+  (cd "$(dirname "$baseline")" && rg '  MiniCPM5-15B-A2.5B-Q4_K_M.gguf$' "$previous/SHA256SUMS" | sha256sum -c -)
+  [[ $(basename "$baseline") == "MiniCPM5-15B-A2.5B-Q4_K_M.gguf" ]]
+  hellaswag "$bin/llama-perplexity" "$baseline" 8 "$out/validate-stock.log"
+  hellaswag "$work/hellaswag-b12977" "$baseline" 8 "$out/validate-separate.log"
+  hellaswag "$work/hellaswag-b12977" "$baseline" 100 "$out/hellaswag-minicpm5.log"
+fi
