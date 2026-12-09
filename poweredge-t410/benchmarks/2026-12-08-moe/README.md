@@ -1,6 +1,6 @@
 # Mixture-of-experts models on two Xeon X5650s
 
-All three models ran on my 39 GiB T410. With both sockets and all 24 hardware threads, the Liquid 8B generated 10.49 tokens/s. The Liquid 24B and MiniCPM5 15B both managed about 7.
+For chat on my 39 GiB T410, I’d start with MiniCPM5 15B and turn thinking off. It led the three MoEs on HellaSwag (72/100) and gave the correct answer to 15 of 16 short-budget math questions after checking the units. It used 8.83 GiB of resident memory. Liquid 8B generated tokens faster. Liquid 1.2B was the quickest to finish both turns of the email task.
 
 ## One socket or two?
 
@@ -29,6 +29,20 @@ I also checked the final answers where the numeric extraction was in doubt. Mini
 
 Times are medians from a warm llama-server with one slot, 24 workers and a 4,096-token context. “First text” includes streamed reasoning. “First visible” starts when the model writes something outside the reasoning stream, and only counts requests that produced visible text. “End” includes every request. Peak RSS is the highest resident memory recorded for each server process.
 
+## A two-turn conversation
+
+MT-Bench question 82 asks for a short email requesting feedback on a report. The follow-up asks the model to critique the email it just wrote. I sent its own visible reply back with turn two. If it had nothing to show at the cap, I stopped there. Both turns used the same 512-token limit as GSM8K. These are individual timings for one writing prompt. [Original MT-Bench questions](https://github.com/lm-sys/FastChat/blob/main/fastchat/llm_judge/data/mt_bench/question.jsonl) · [Visible replies](mt-bench/) · [Timings](mt-bench.csv)
+
+| Model | Draft, first text / end | Follow-up, first text / end |
+| --- | ---: | ---: |
+| Liquid 8B | 19.5s / 25.9s | no visible text / 58.0s |
+| Liquid 24B | no visible text / 74.6s | no first reply to critique |
+| MiniCPM5 15B | 46.0s / 58.1s | no visible text / 101.5s |
+| MiniCPM5 15B, thinking off | 4.9s / 29.5s | 16.5s / 112.5s |
+| Liquid 1.2B | 1.2s / 7.2s | 2.6s / 6.9s |
+
+MiniCPM5 with thinking off drafted the email and gave specific criticism about the deadline and file location. Its critique reached the cap mid-sentence. The dense Liquid 1.2B finished both turns in about seven seconds each, though its critique mostly praised its own draft.
+
 ## HellaSwag
 
 | Model | HellaSwag correct out of 100 |
@@ -37,7 +51,7 @@ Times are medians from a warm llama-server with one slot, 24 workers and a 4,096
 | Liquid 24B | 64 |
 | MiniCPM5 15B | 72 |
 
-These are 100 of 10,042 validation items. The llama.cpp scorer draws the same sample for each model with seed 1, then picks one of four endings by mean log probability per scored token. A single item is one percentage point. The logs use `<runner>/` for the local installation path. [HellaSwag](https://rowanzellers.com/hellaswag/) · [Per-item CSV](hellaswag.csv) · [Scorer output](hellaswag/) · [400-item dense comparison](../2026-12-08-winogrande-hellaswag/)
+These are 100 of 10,042 validation items. The llama.cpp scorer draws the same sample for each model with seed 1, then picks one of four endings by mean log probability per scored token. A single item is one percentage point. The logs use `<runner>/` for the local installation path. [HellaSwag](https://rowanzellers.com/hellaswag/) · [Per-item CSV](hellaswag.csv) · [Head-to-head counts](hellaswag-pairs.csv) · [Scorer output](hellaswag/) · [400-item dense comparison](../2026-12-08-winogrande-hellaswag/)
 
 ## Models
 
@@ -48,6 +62,18 @@ These are 100 of 10,042 validation items. The llama.cpp scorer draws the same sa
 | Liquid LFM2.5-24B-A2B | 14.53 GB | ~2B |
 
 Liquid publishes device benchmarks and OpenBMB documents the MiniCPM5 thinking switch. All three MoEs here use the same official llama.cpp b12847 Linux x86-64 build with its SSE4.2 backend. [Liquid 8B](https://huggingface.co/LiquidAI/LFM2.5-8B-A1B) · [OpenBMB 15B](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B) · [Liquid 24B](https://huggingface.co/LiquidAI/LFM2.5-24B-A2B) · [Runner release](https://github.com/ggml-org/llama.cpp/releases/tag/b12847)
+
+## Run MiniCPM5 locally
+
+From the directory containing the weights and extracted runner:
+
+```bash
+bin="$PWD/llama-b12847"
+export LD_LIBRARY_PATH="$bin"
+export GGML_BACKEND_PATH="$bin/libggml-cpu-sse42.so"
+taskset -c 0-23 "$bin/llama-cli" -m MiniCPM5-15B-A2.5B-Q4_K_M.gguf \
+  -ngl 0 -t 24 -tb 24 -c 4096 --offline --chat-template-kwargs '{"enable_thinking":false}'
+```
 
 ## Reproduce
 
@@ -63,10 +89,12 @@ curl -fLO https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GGUF/resolve/main/Mi
 curl -fLO https://github.com/ggml-org/llama.cpp/releases/download/b12847/llama-b12847-bin-ubuntu-x64.tar.gz
 curl -fLO https://raw.githubusercontent.com/klosax/hellaswag_text_data/main/hellaswag_val_full.txt
 curl -fLO https://raw.githubusercontent.com/openai/grade-school-math/master/grade_school_math/data/test.jsonl
+curl -fLo mt_bench-question.jsonl https://raw.githubusercontent.com/lm-sys/FastChat/main/fastchat/llm_judge/data/mt_bench/question.jsonl
 sha256sum -c "$report/SHA256SUMS"
 tar -xf llama-b12847-bin-ubuntu-x64.tar.gz
 bin="$PWD/llama-b12847"
 bash "$report/speed.sh" "$bin" my-speed
 bash "$report/chat-runs.sh" "$bin" my-chats
 bash "$report/hellaswag.sh" "$bin" my-hellaswag
+bash "$report/mt-bench.sh" "$bin" my-mt-bench
 ```
