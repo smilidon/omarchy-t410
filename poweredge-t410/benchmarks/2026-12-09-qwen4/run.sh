@@ -28,7 +28,8 @@ chat=(python3 "$previous/chat.py" --model "$model" --server "$bin/llama-server" 
 "${chat[@]}" --data "$data/test.jsonl" --max-tokens 2048 --retry-from "$out/gsm8k.jsonl" --output "$out/gsm8k-long.jsonl"
 "${chat[@]}" --mt-bench --data "$data/mt_bench-question.jsonl" --output "$out/mt-bench.jsonl"
 
-nice -n 10 taskset -c 0-23 "$bin/llama-perplexity" -m "$model" -f "$data/hellaswag_val_full.txt" \
+bash "$report/build-scorer.sh" "$work"
+nice -n 10 taskset -c 0-23 "$work/hellaswag-b12977" -m "$model" -f "$data/hellaswag_val_full.txt" \
   --hellaswag --hellaswag-tasks 100 -t 24 -tb 24 -ngl 0 -c 512 -b 512 -ub 256 -np 8 --no-warmup \
   > "$out/hellaswag.log" 2>&1
 awk '$1 == 100 && $2 ~ /%$/ { found=1; print } END { exit !found }' "$out/hellaswag.log"
