@@ -1,6 +1,19 @@
 # Mixture-of-experts models on two Xeon X5650s
 
-For chat on my 39 GiB T410, I’d start with MiniCPM5 15B and turn thinking off. It led the three MoEs on HellaSwag (72/100) and gave the correct answer to 15 of 16 short-budget math questions after checking the units. It used 8.83 GiB of resident memory. Liquid 8B generated tokens faster. Liquid 1.2B was the quickest to finish both turns of the email task.
+For chat on my 39 GiB T410, I’d start with MiniCPM5 15B and turn thinking off. It led the three MoEs on HellaSwag (72/100) and gave the correct answer to 15 of 16 GSM8K questions after checking the units. Raising the output limit from 512 to 2,048 did not change that score. It used 8.83 GiB of resident memory. Liquid 8B generated tokens faster. Liquid 1.2B was the quickest to finish both turns of the email task.
+
+## Accuracy with room to finish
+
+I reran every GSM8K question that hit 512 tokens, starting from the original prompt and allowing 2,048 tokens. For questions that stopped on their own, I kept the original answer even if it was wrong. The table counts all 16 questions for every model. The reviewed column credits an explicit correct answer when a trailing number fooled the automatic check. The median end time uses the attempt counted for each question. [Grading notes](grading.csv) · [Rerun outputs](gsm8k-long/) · [Scores, rerun counts and latency](gsm8k-long.csv)
+
+| Model | Reviewed | Last number | Requested format | Hit 2,048 cap | Median end |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| MiniCPM5 15B, thinking off | 15/16 | 14/16 | 11/16 | 1 | 25.8s |
+| MiniCPM5 15B | 13/16 | 13/16 | 7/16 | 3 | 42.2s |
+| Liquid 24B | 13/16 | 13/16 | 13/16 | 3 | 163.7s |
+| Liquid 1.2B | 12/16 | 12/16 | 12/16 | 0 | 15.0s |
+| Liquid 8B | 12/16 | 12/16 | 8/16 | 4 | 69.6s |
+| Qwen2.5 0.5B | 3/16 | 2/16 | 0/16 | 2 | 14.1s |
 
 ## One socket or two?
 
@@ -65,7 +78,7 @@ Liquid publishes device benchmarks and OpenBMB documents the MiniCPM5 thinking s
 
 ## Run MiniCPM5 locally
 
-From the directory containing the weights and extracted runner:
+Run this from the directory containing the weights and extracted runner. The CLI uses a local port.
 
 ```bash
 bin="$PWD/llama-b12847"
@@ -97,4 +110,5 @@ bash "$report/speed.sh" "$bin" my-speed
 bash "$report/chat-runs.sh" "$bin" my-chats
 bash "$report/hellaswag.sh" "$bin" my-hellaswag
 bash "$report/mt-bench.sh" "$bin" my-mt-bench
+bash "$report/gsm8k-long.sh" "$bin" my-chats my-long
 ```
