@@ -21,6 +21,7 @@ Tested on a PowerEdge T410 with BIOS 1.14.0 and Omarchy kernel 7.3.6-11. Dell pu
 4. Install the files and start an initial collection.
 
    ```bash
+   sudo install -D -m 0644 perc6_health.py /usr/local/libexec/perc6_health.py
    sudo install -D -m 0755 t410-home-health /usr/local/libexec/t410-home-health
    sudo install -m 0644 t410-home-health.service t410-home-health.timer /etc/systemd/system/
    sudo systemctl daemon-reload
@@ -30,6 +31,16 @@ Tested on a PowerEdge T410 with BIOS 1.14.0 and Omarchy kernel 7.3.6-11. Dell pu
 
 5. Merge the example's `command_line` sensor and `lovelace.dashboards` entry into your existing Home Assistant configuration without duplicating top-level keys. Validate the configuration, restart Home Assistant, then open **Server Health** in the sidebar.
 
-The dashboard reports physical disk SMART status. RAID virtual-disk state, rebuild progress and cache battery health require separate controller telemetry.
+## Optional PERC 6/i telemetry
+
+Install a trusted legacy MegaCLI binary at `/usr/local/sbin/MegaCli64` (root-owned, not writable by ordinary users). Dell PERC 6 documentation describes LDInfo, PDList, PDRbld ShowProg and AdpBbuCmd GetBbuStatus. StorCLI compatibility is not assumed. No utility is downloaded automatically. Adapter 0 is assumed; verify this on your host. Missing or unrecognized output is unavailable/incomplete, never healthy. The RAID collector has a 30-second shared budget. Existing SMART, ECC and temperature fields remain independent.
+
+Install the module alongside the collector before restarting the timer:
+
+```bash
+sudo install -D -m 0644 perc6_health.py /usr/local/libexec/perc6_health.py
+```
+
+Add `raid_virtual_disk`, `raid_rebuild`, `raid_rebuild_progress`, `raid_battery`, `raid_cache_policy`, and `raid_telemetry` to the existing command-line sensor's `json_attributes` list. Replace the dashboard with the updated example. Validate Home Assistant configuration before restarting. The existing stale-data reader removes attributes after 15 minutes. See `raid-notifications.example.yaml` for optional notifications. Run `python -m unittest discover -s poweredge-t410 -p 'test_perc6*.py'` from the repository root. Synthetic fixtures are not hardware validation.
 
 To remove the setup, disable the timer with `sudo systemctl disable --now t410-home-health.timer`, stop the service and remove its installed files. Remove the added Home Assistant entries and files, then validate and restart Home Assistant.

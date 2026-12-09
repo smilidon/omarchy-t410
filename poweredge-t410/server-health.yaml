@@ -56,3 +56,31 @@ views:
             entity: sensor.poweredge_t410_health
             attribute: disk_5
             name: PERC disk 5
+
+      - type: entities
+        title: PERC 6/i RAID
+        entities:
+          - type: attribute
+            entity: sensor.poweredge_t410_health
+            attribute: raid_virtual_disk
+            name: Virtual disk health
+          - type: attribute
+            entity: sensor.poweredge_t410_health
+            attribute: raid_rebuild
+            name: Rebuild status
+          - type: attribute
+            entity: sensor.poweredge_t410_health
+            attribute: raid_rebuild_progress
+            name: Rebuild progress
+          - type: attribute
+            entity: sensor.poweredge_t410_health
+            attribute: raid_battery
+            name: Cache battery
+          - type: attribute
+            entity: sensor.poweredge_t410_health
+            attribute: raid_cache_policy
+            name: Current cache policy
+          - type: attribute
+            entity: sensor.poweredge_t410_health
+            attribute: raid_telemetry
+            name: Telemetry
