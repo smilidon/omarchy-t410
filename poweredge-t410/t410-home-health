@@ -32,9 +32,11 @@ for field in ("ce_count", "ue_count"):
 healthy = sum(value == "OK" or value.startswith("OK ·") for value in disks.values())
 missing = sum(value == "Unavailable" for value in disks.values())
 status = "Attention" if healthy + missing < 6 or any(ecc.values()) else "Incomplete" if missing or not ambient or None in ecc.values() else "Healthy"
+from perc6_health import collect
+raid = collect()
 json.dump({
     "status": status, "sample_time": int(time.time()), "healthy_disks": healthy,
     "ambient_c": int(ambient[1]) if ambient else None,
     "max_disk_c": max(temperatures, default=None),
-    **ecc, **disks,
+    **ecc, **disks, **raid,
 }, sys.stdout)

@@ -1,0 +1,53 @@
+# Optional: merge into automations.yaml; replace notify.mobile_app_REPLACE.
+- id: t410_raid_offline
+  alias: T410 RAID offline
+  triggers:
+    - trigger: template
+      value_template: "{{ state_attr('sensor.poweredge_t410_health', 'raid_virtual_disk') == 'Offline' }}"
+      for:
+        minutes: 5
+  actions:
+    - action: notify.mobile_app_REPLACE
+      data:
+        title: PowerEdge T410 RAID
+        message: "raid_virtual_disk: Offline for 5 minutes"
+  mode: single
+- id: t410_raid_degraded
+  alias: T410 RAID degraded
+  triggers:
+    - trigger: template
+      value_template: "{{ state_attr('sensor.poweredge_t410_health', 'raid_virtual_disk') == 'Degraded' }}"
+      for:
+        minutes: 10
+  actions:
+    - action: notify.mobile_app_REPLACE
+      data:
+        title: PowerEdge T410 RAID
+        message: "raid_virtual_disk: Degraded for 10 minutes"
+  mode: single
+- id: t410_raid_battery
+  alias: T410 RAID battery
+  triggers:
+    - trigger: template
+      value_template: "{{ state_attr('sensor.poweredge_t410_health', 'raid_battery') == 'Failed' }}"
+      for:
+        minutes: 30
+  actions:
+    - action: notify.mobile_app_REPLACE
+      data:
+        title: PowerEdge T410 RAID
+        message: "raid_battery: Failed for 30 minutes"
+  mode: single
+- id: t410_raid_telemetry
+  alias: T410 RAID telemetry
+  triggers:
+    - trigger: template
+      value_template: "{{ state_attr('sensor.poweredge_t410_health', 'raid_telemetry') == 'Incomplete' }}"
+      for:
+        minutes: 20
+  actions:
+    - action: notify.mobile_app_REPLACE
+      data:
+        title: PowerEdge T410 RAID
+        message: "raid_telemetry: Incomplete for 20 minutes"
+  mode: single
