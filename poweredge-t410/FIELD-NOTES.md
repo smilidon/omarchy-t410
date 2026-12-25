@@ -43,3 +43,5 @@ Both memory controllers showed zero corrected and zero uncorrected errors. rasda
 The Xeons were running microcode 0x1f. Linux still reported MDS vulnerable and residual L1TF exposure with Hyper-Threading enabled. No CPU, BIOS or RAID settings changed, and no firmware was flashed.
 
 For watts, read the IPMI sensor named `System Level`: it reported 182 W at the time of the check. This BMC rejected the DCMI power-reading command. An unsupported reading isn't zero watts.
+
+The five-minute collector is live. I checked the Home Assistant sensor, then rendered the installed LCARS Engineering page on a private display. It showed both volumes and the battery as Optimal, 196 W, and no new events in that poll. Old readings stay on screen between updates. Missing power is not zero.
